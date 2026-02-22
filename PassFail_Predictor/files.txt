@@ -1,0 +1,50 @@
+================================================================
+  PassFail Predictor – Project Files
+  PyTech Arena 2026 | Level 2 | Problem 7
+================================================================
+
+CORE FILES (Required by Level 2 Instructions)
+───────────────────────────────────────────────
+  main.py                     → Menu-driven terminal interface (user interaction)
+  model.py                    → PassFailPredictor class (OOP + ML logic)
+  data.txt                    → Stores training info & prediction history (file handling)
+
+DATASET
+───────────────────────────────────────────────
+  StudentsPerformance.csv     → Kaggle dataset – 1000 student records
+                                Source: https://www.kaggle.com/datasets/spscientist/students-performance-in-exams
+
+WEB DASHBOARD (Extra – Flask-based)
+───────────────────────────────────────────────
+  app.py                      → Flask web server with API endpoints
+                                Routes: /, /api/train, /api/predict, /api/history, /api/clear-history
+  templates/dashboard.html    → Rich HTML/CSS/JS dashboard with Chart.js
+                                5 Pages: Dashboard, Train Model, Predict, Statistics, History
+
+CONFIGURATION & DOCUMENTATION
+───────────────────────────────────────────────
+  requirements.txt            → Python dependencies (scikit-learn, matplotlib, numpy, flask)
+  README.md                   → Project documentation
+  files.txt                   → This file – project file listing
+
+AUTO-GENERATED
+───────────────────────────────────────────────
+  __pycache__/                → Python bytecode cache (auto-generated, ignored by git)
+
+================================================================
+  Total Project Files: 9 files + 1 directory
+================================================================
+
+DEPENDENCIES (from requirements.txt)
+───────────────────────────────────────────────
+  scikit-learn  >= 1.3.0      → ML models (LogisticRegression, DecisionTree)
+  matplotlib    >= 3.7.0      → Chart generation
+  numpy         >= 1.24.0     → Numerical computations
+  flask         >= 3.0.0      → Web framework (Web dashboard)
+
+EXTERNAL LIBRARIES (CDN – used in web dashboard)
+───────────────────────────────────────────────
+  Chart.js      4.4.0         → Interactive charts (doughnut, bar, line, histogram)
+  Bootstrap Icons 1.11.0      → Icon library
+  Google Fonts (Inter)        → Typography
+================================================================

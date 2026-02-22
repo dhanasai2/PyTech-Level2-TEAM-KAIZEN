@@ -1,0 +1,237 @@
+{% extends "students/base.html" %}
+{% block title %}Students - Student Portal{% endblock %}
+{% block nav_students %}active{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active">Students</li>{% endblock %}
+
+{% block content %}
+<!-- Page Header -->
+<div class="page-header">
+    <div>
+        <h1><i class="bi bi-people-fill" style="color:var(--primary);"></i> Student Records</h1>
+        <p>Showing <strong>{{ filtered_count }}</strong> of {{ total_count }} student{{ total_count|pluralize }}</p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        <a href="{% url 'export_csv' %}" class="btn btn-ghost">
+            <i class="bi bi-download me-1"></i> Export
+        </a>
+        <a href="{% url 'student_create' %}" class="btn btn-gradient">
+            <i class="bi bi-plus-lg me-1"></i> Add Student
+        </a>
+    </div>
+</div>
+
+<!-- Filter Panel -->
+<div class="filter-panel mb-4 animate__animated animate__fadeIn">
+    <form method="get" id="filterForm">
+        <!-- Keep view mode across filters -->
+        <input type="hidden" name="view" value="{{ view_mode }}">
+
+        <div class="row g-2 align-items-end">
+            <!-- Search -->
+            <div class="col-lg-4 col-md-6">
+                <label class="form-label"><i class="bi bi-search me-1"></i> Search</label>
+                <input type="text" name="q" class="form-control" placeholder="Name, roll no, email, department..."
+                       value="{{ query }}">
+            </div>
+            <!-- Gender -->
+            <div class="col-lg-2 col-md-3 col-6">
+                <label class="form-label">Gender</label>
+                <select name="gender" class="form-select" onchange="this.form.submit()">
+                    <option value="">All</option>
+                    <option value="M" {% if gender == 'M' %}selected{% endif %}>Male</option>
+                    <option value="F" {% if gender == 'F' %}selected{% endif %}>Female</option>
+                </select>
+            </div>
+            <!-- Department -->
+            <div class="col-lg-2 col-md-3 col-6">
+                <label class="form-label">Department</label>
+                <select name="department" class="form-select" onchange="this.form.submit()">
+                    <option value="">All Depts</option>
+                    {% for dept in all_departments %}
+                        <option value="{{ dept }}" {% if department == dept %}selected{% endif %}>{{ dept }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <!-- Year -->
+            <div class="col-lg-2 col-md-3 col-6">
+                <label class="form-label">Year</label>
+                <select name="year" class="form-select" onchange="this.form.submit()">
+                    <option value="">All Years</option>
+                    {% for y in all_years %}
+                        <option value="{{ y }}" {% if year == y|stringformat:"d" %}selected{% endif %}>Year {{ y }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <!-- Sort -->
+            <div class="col-lg-2 col-md-3 col-6">
+                <label class="form-label">Sort</label>
+                <select name="sort" class="form-select" onchange="this.form.submit()">
+                    <option value="roll_number" {% if sort == 'roll_number' %}selected{% endif %}>Roll Number</option>
+                    <option value="first_name" {% if sort == 'first_name' %}selected{% endif %}>First Name</option>
+                    <option value="last_name" {% if sort == 'last_name' %}selected{% endif %}>Last Name</option>
+                    <option value="department" {% if sort == 'department' %}selected{% endif %}>Department</option>
+                    <option value="year_of_study" {% if sort == 'year_of_study' %}selected{% endif %}>Year of Study</option>
+                    <option value="created_at" {% if sort == 'created_at' %}selected{% endif %}>Date Added</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Active Filters + View Toggle -->
+        <div class="d-flex justify-content-between align-items-center mt-3 flex-wrap gap-2">
+            <div class="d-flex gap-2 flex-wrap align-items-center">
+                {% if query or gender or department or year %}
+                    <span style="font-size:0.8rem;color:var(--gray-500);font-weight:500;">Active:</span>
+                    {% if query %}<span class="filter-chip">Search: {{ query }} <a href="?gender={{ gender }}&department={{ department }}&year={{ year }}&sort={{ sort }}&view={{ view_mode }}" class="close">&times;</a></span>{% endif %}
+                    {% if gender %}<span class="filter-chip">{% if gender == 'M' %}Male{% else %}Female{% endif %} <a href="?q={{ query }}&department={{ department }}&year={{ year }}&sort={{ sort }}&view={{ view_mode }}" class="close">&times;</a></span>{% endif %}
+                    {% if department %}<span class="filter-chip">{{ department }} <a href="?q={{ query }}&gender={{ gender }}&year={{ year }}&sort={{ sort }}&view={{ view_mode }}" class="close">&times;</a></span>{% endif %}
+                    {% if year %}<span class="filter-chip">Year {{ year }} <a href="?q={{ query }}&gender={{ gender }}&department={{ department }}&sort={{ sort }}&view={{ view_mode }}" class="close">&times;</a></span>{% endif %}
+                    <a href="{% url 'student_list' %}" style="font-size:0.8rem;color:var(--danger);text-decoration:none;font-weight:500;">
+                        <i class="bi bi-x-circle"></i> Clear all
+                    </a>
+                {% endif %}
+            </div>
+            <div class="d-flex gap-1">
+                <a href="?q={{ query }}&gender={{ gender }}&department={{ department }}&year={{ year }}&sort={{ sort }}&dir={{ dir }}&view=table"
+                   class="action-btn {% if view_mode == 'table' %}view{% endif %}" data-tooltip="Table view"
+                   style="{% if view_mode == 'table' %}background:var(--primary-bg);color:var(--primary);border-color:var(--primary-light);{% endif %}">
+                    <i class="bi bi-list-ul"></i>
+                </a>
+                <a href="?q={{ query }}&gender={{ gender }}&department={{ department }}&year={{ year }}&sort={{ sort }}&dir={{ dir }}&view=card"
+                   class="action-btn {% if view_mode == 'card' %}view{% endif %}" data-tooltip="Card view"
+                   style="{% if view_mode == 'card' %}background:var(--primary-bg);color:var(--primary);border-color:var(--primary-light);{% endif %}">
+                    <i class="bi bi-grid-3x3-gap-fill"></i>
+                </a>
+                <!-- Sort direction toggle -->
+                <a href="?q={{ query }}&gender={{ gender }}&department={{ department }}&year={{ year }}&sort={{ sort }}&dir={% if dir == 'asc' %}desc{% else %}asc{% endif %}&view={{ view_mode }}"
+                   class="action-btn" data-tooltip="{% if dir == 'asc' %}Ascending{% else %}Descending{% endif %}">
+                    <i class="bi bi-sort-{% if dir == 'asc' %}down-alt{% else %}up{% endif %}"></i>
+                </a>
+            </div>
+        </div>
+    </form>
+</div>
+
+{% if students %}
+    <!-- ═══ TABLE VIEW ═══ -->
+    {% if view_mode == 'table' %}
+    <div class="card animate__animated animate__fadeIn">
+        <div class="table-responsive" style="border-radius:var(--radius-lg);">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th style="width:50px;">#</th>
+                        <th>Student</th>
+                        <th>Roll No.</th>
+                        <th>Department</th>
+                        <th>Year</th>
+                        <th>Gender</th>
+                        <th class="text-center" style="width:130px;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for student in students %}
+                    <tr>
+                        <td style="color:var(--gray-400);font-size:0.8rem;">{{ forloop.counter }}</td>
+                        <td>
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="avatar {% if student.gender == 'M' %}avatar-m{% else %}avatar-f{% endif %}"
+                                     style="width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:0.8rem;font-weight:700;color:white;flex-shrink:0;">
+                                    {{ student.first_name.0 }}{{ student.last_name.0 }}
+                                </div>
+                                <div>
+                                    <a href="{% url 'student_detail' student.pk %}" style="text-decoration:none;color:var(--gray-800);font-weight:600;font-size:0.875rem;">
+                                        {{ student.first_name }} {{ student.last_name }}
+                                    </a>
+                                    <div style="font-size:0.75rem;color:var(--gray-400);">{{ student.email }}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td><code style="background:var(--gray-100);padding:0.2rem 0.5rem;border-radius:6px;font-size:0.8rem;color:var(--gray-700);">{{ student.roll_number }}</code></td>
+                        <td><span class="badge badge-dept">{{ student.department }}</span></td>
+                        <td><span class="badge badge-year">Year {{ student.year_of_study }}</span></td>
+                        <td>
+                            {% if student.gender == 'M' %}
+                                <span class="badge badge-male"><i class="bi bi-gender-male"></i> Male</span>
+                            {% else %}
+                                <span class="badge badge-female"><i class="bi bi-gender-female"></i> Female</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-center">
+                            <div class="d-flex gap-1 justify-content-center">
+                                <a href="{% url 'student_detail' student.pk %}" class="action-btn view" data-tooltip="View"><i class="bi bi-eye"></i></a>
+                                <a href="{% url 'student_update' student.pk %}" class="action-btn edit" data-tooltip="Edit"><i class="bi bi-pencil"></i></a>
+                                <a href="{% url 'student_delete' student.pk %}" class="action-btn delete" data-tooltip="Delete"><i class="bi bi-trash"></i></a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- ═══ CARD VIEW ═══ -->
+    {% if view_mode == 'card' %}
+    <div class="row g-3 stagger animate__animated animate__fadeIn">
+        {% for student in students %}
+        <div class="col-xl-3 col-lg-4 col-md-6">
+            <div class="student-card">
+                <div class="d-flex align-items-start gap-3 mb-3">
+                    <div class="avatar {% if student.gender == 'M' %}avatar-m{% else %}avatar-f{% endif %}">
+                        {{ student.first_name.0 }}{{ student.last_name.0 }}
+                    </div>
+                    <div style="flex:1;min-width:0;">
+                        <a href="{% url 'student_detail' student.pk %}" style="text-decoration:none;color:var(--gray-800);font-weight:700;font-size:0.95rem;">
+                            {{ student.first_name }} {{ student.last_name }}
+                        </a>
+                        <div style="font-size:0.75rem;color:var(--gray-400);margin-top:2px;">{{ student.roll_number }}</div>
+                    </div>
+                    {% if student.gender == 'M' %}
+                        <span class="badge badge-male"><i class="bi bi-gender-male"></i></span>
+                    {% else %}
+                        <span class="badge badge-female"><i class="bi bi-gender-female"></i></span>
+                    {% endif %}
+                </div>
+                <div style="font-size:0.8rem;color:var(--gray-500);margin-bottom:0.75rem;">
+                    <div class="mb-1"><i class="bi bi-envelope me-2" style="color:var(--gray-400);"></i>{{ student.email }}</div>
+                    <div class="mb-1"><i class="bi bi-building me-2" style="color:var(--gray-400);"></i>{{ student.department }}</div>
+                    <div><i class="bi bi-mortarboard me-2" style="color:var(--gray-400);"></i>Year {{ student.year_of_study }}</div>
+                </div>
+                <div style="border-top:1px solid var(--gray-100);padding-top:0.75rem;" class="d-flex gap-1">
+                    <a href="{% url 'student_detail' student.pk %}" class="action-btn view" data-tooltip="View"><i class="bi bi-eye"></i></a>
+                    <a href="{% url 'student_update' student.pk %}" class="action-btn edit" data-tooltip="Edit"><i class="bi bi-pencil"></i></a>
+                    <a href="{% url 'student_delete' student.pk %}" class="action-btn delete" data-tooltip="Delete"><i class="bi bi-trash"></i></a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+{% else %}
+    <!-- Empty State -->
+    <div class="empty-state animate__animated animate__fadeIn">
+        <div class="empty-icon">
+            <i class="bi bi-inbox"></i>
+        </div>
+        {% if query or gender or department or year %}
+            <h5 style="font-weight:700;color:var(--gray-700);">No matching students</h5>
+            <p style="color:var(--gray-500);font-size:0.9rem;max-width:360px;margin:0.5rem auto;">
+                No results match your filters. Try adjusting your search or clearing all filters.
+            </p>
+            <a href="{% url 'student_list' %}" class="btn btn-primary mt-3">
+                <i class="bi bi-arrow-counterclockwise me-1"></i> Clear Filters
+            </a>
+        {% else %}
+            <h5 style="font-weight:700;color:var(--gray-700);">No students yet</h5>
+            <p style="color:var(--gray-500);font-size:0.9rem;max-width:360px;margin:0.5rem auto;">
+                Add your first student record to get started with the portal.
+            </p>
+            <a href="{% url 'student_create' %}" class="btn btn-gradient mt-3">
+                <i class="bi bi-plus-lg me-1"></i> Add First Student
+            </a>
+        {% endif %}
+    </div>
+{% endif %}
+{% endblock %}

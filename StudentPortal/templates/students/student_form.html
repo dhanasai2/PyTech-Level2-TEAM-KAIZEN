@@ -1,0 +1,126 @@
+{% extends "students/base.html" %}
+{% block title %}{{ title }} - Student Portal{% endblock %}
+{% block nav_add %}{% if not student %}active{% endif %}{% endblock %}
+{% block nav_students %}{% if student %}active{% endif %}{% endblock %}
+{% block breadcrumb %}
+    <li class="breadcrumb-item"><a href="{% url 'student_list' %}">Students</a></li>
+    <li class="breadcrumb-item active">{{ title }}</li>
+{% endblock %}
+
+{% block content %}
+<!-- Page Header -->
+<div class="page-header">
+    <div>
+        <h1>
+            <i class="bi bi-{% if student %}pencil-square{% else %}person-plus-fill{% endif %}" style="color:var(--primary);"></i>
+            {{ title }}
+        </h1>
+        <p>{% if student %}Update the details for {{ student.full_name }}{% else %}Fill in the details for the new student{% endif %}</p>
+    </div>
+    <a href="{% url 'student_list' %}" class="btn btn-ghost">
+        <i class="bi bi-arrow-left me-1"></i> Back
+    </a>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-xl-9">
+        <div class="card animate__animated animate__fadeIn" style="padding:2rem;">
+            <form method="post" novalidate>
+                {% csrf_token %}
+
+                {% if form.errors %}
+                <div class="alert alert-danger" style="font-size:0.83rem;">
+                    <i class="bi bi-exclamation-triangle-fill me-1"></i> Please correct the highlighted errors below.
+                </div>
+                {% endif %}
+
+                <!-- Section: Personal Information -->
+                <div style="margin-bottom:1.75rem;">
+                    <h6 style="font-weight:700;font-size:0.85rem;color:var(--gray-700);margin-bottom:1rem;padding-bottom:0.5rem;border-bottom:2px solid var(--gray-100);">
+                        <i class="bi bi-person-fill me-2" style="color:var(--primary);"></i> Personal Information
+                    </h6>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">First Name <span style="color:var(--danger);">*</span></label>
+                            {{ form.first_name }}
+                            {% if form.first_name.errors %}<div style="color:var(--danger);font-size:0.78rem;margin-top:0.25rem;">{{ form.first_name.errors.0 }}</div>{% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Last Name <span style="color:var(--danger);">*</span></label>
+                            {{ form.last_name }}
+                            {% if form.last_name.errors %}<div style="color:var(--danger);font-size:0.78rem;margin-top:0.25rem;">{{ form.last_name.errors.0 }}</div>{% endif %}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Gender <span style="color:var(--danger);">*</span></label>
+                            {{ form.gender }}
+                            {% if form.gender.errors %}<div style="color:var(--danger);font-size:0.78rem;margin-top:0.25rem;">{{ form.gender.errors.0 }}</div>{% endif %}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Date of Birth <span style="color:var(--danger);">*</span></label>
+                            {{ form.date_of_birth }}
+                            {% if form.date_of_birth.errors %}<div style="color:var(--danger);font-size:0.78rem;margin-top:0.25rem;">{{ form.date_of_birth.errors.0 }}</div>{% endif %}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Phone</label>
+                            {{ form.phone }}
+                            {% if form.phone.errors %}<div style="color:var(--danger);font-size:0.78rem;margin-top:0.25rem;">{{ form.phone.errors.0 }}</div>{% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section: Academic Details -->
+                <div style="margin-bottom:1.75rem;">
+                    <h6 style="font-weight:700;font-size:0.85rem;color:var(--gray-700);margin-bottom:1rem;padding-bottom:0.5rem;border-bottom:2px solid var(--gray-100);">
+                        <i class="bi bi-mortarboard-fill me-2" style="color:var(--secondary);"></i> Academic Details
+                    </h6>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Email <span style="color:var(--danger);">*</span></label>
+                            {{ form.email }}
+                            {% if form.email.errors %}<div style="color:var(--danger);font-size:0.78rem;margin-top:0.25rem;">{{ form.email.errors.0 }}</div>{% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Roll Number <span style="color:var(--danger);">*</span></label>
+                            {{ form.roll_number }}
+                            {% if form.roll_number.errors %}<div style="color:var(--danger);font-size:0.78rem;margin-top:0.25rem;">{{ form.roll_number.errors.0 }}</div>{% endif %}
+                        </div>
+                        <div class="col-md-8">
+                            <label class="form-label">Department <span style="color:var(--danger);">*</span></label>
+                            {{ form.department }}
+                            {% if form.department.errors %}<div style="color:var(--danger);font-size:0.78rem;margin-top:0.25rem;">{{ form.department.errors.0 }}</div>{% endif %}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Year of Study <span style="color:var(--danger);">*</span></label>
+                            {{ form.year_of_study }}
+                            {% if form.year_of_study.errors %}<div style="color:var(--danger);font-size:0.78rem;margin-top:0.25rem;">{{ form.year_of_study.errors.0 }}</div>{% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section: Address -->
+                <div style="margin-bottom:2rem;">
+                    <h6 style="font-weight:700;font-size:0.85rem;color:var(--gray-700);margin-bottom:1rem;padding-bottom:0.5rem;border-bottom:2px solid var(--gray-100);">
+                        <i class="bi bi-geo-alt-fill me-2" style="color:var(--accent);"></i> Address
+                    </h6>
+                    {{ form.address }}
+                    {% if form.address.errors %}<div style="color:var(--danger);font-size:0.78rem;margin-top:0.25rem;">{{ form.address.errors.0 }}</div>{% endif %}
+                </div>
+
+                <!-- Actions -->
+                <div style="border-top:2px solid var(--gray-100);padding-top:1.25rem;" class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <p style="font-size:0.78rem;color:var(--gray-400);margin:0;">
+                        <i class="bi bi-info-circle me-1"></i> Fields marked with <span style="color:var(--danger);">*</span> are required.
+                    </p>
+                    <div class="d-flex gap-2">
+                        <a href="{% url 'student_list' %}" class="btn btn-ghost">Cancel</a>
+                        <button type="submit" class="btn btn-gradient">
+                            <i class="bi bi-check-circle me-1"></i>
+                            {% if student %}Update{% else %}Add{% endif %} Student
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

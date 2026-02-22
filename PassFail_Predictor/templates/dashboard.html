@@ -1,0 +1,1402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PassFail Predictor — Dashboard</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.2/font/bootstrap-icons.css" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <!-- Animate.css -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" rel="stylesheet">
+
+    <style>
+        /* ═══════════════════════════════════════════════════════════
+           DESIGN SYSTEM — Variables
+           ═══════════════════════════════════════════════════════════ */
+        :root {
+            --bg: #0f172a;
+            --bg-alt: #131c31;
+            --sidebar-bg: #1e293b;
+            --card: #1e293b;
+            --card-hover: #253347;
+            --card-border: #334155;
+            --surface: #334155;
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --primary-light: #818cf8;
+            --primary-bg: rgba(99,102,241,0.12);
+            --secondary: #8b5cf6;
+            --accent: #06b6d4;
+            --success: #10b981;
+            --success-bg: rgba(16,185,129,0.12);
+            --warning: #f59e0b;
+            --warning-bg: rgba(245,158,11,0.12);
+            --danger: #ef4444;
+            --danger-bg: rgba(239,68,68,0.12);
+            --text: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --white: #ffffff;
+            --gradient-1: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #a855f7 100%);
+            --gradient-2: linear-gradient(135deg, #06b6d4 0%, #6366f1 100%);
+            --gradient-success: linear-gradient(135deg, #10b981 0%, #06b6d4 100%);
+            --gradient-danger: linear-gradient(135deg, #ef4444 0%, #f59e0b 100%);
+            --shadow: 0 4px 6px -1px rgba(0,0,0,0.3), 0 2px 4px -2px rgba(0,0,0,0.2);
+            --shadow-lg: 0 10px 25px -5px rgba(0,0,0,0.4);
+            --shadow-glow: 0 0 20px rgba(99,102,241,0.25);
+            --radius: 12px;
+            --radius-lg: 16px;
+            --radius-xl: 24px;
+            --sidebar-width: 250px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* ═══ SCROLLBAR ═══ */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--surface); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+        /* ═══ SIDEBAR ═══ */
+        .sidebar {
+            position: fixed; top: 0; left: 0;
+            width: var(--sidebar-width); height: 100vh;
+            background: var(--sidebar-bg);
+            border-right: 1px solid var(--card-border);
+            display: flex; flex-direction: column;
+            z-index: 1050;
+            transition: transform 0.3s ease;
+        }
+        .sidebar-brand {
+            padding: 1.5rem 1.25rem;
+            border-bottom: 1px solid var(--card-border);
+        }
+        .sidebar-brand .brand-icon {
+            width: 44px; height: 44px;
+            background: var(--gradient-1);
+            border-radius: var(--radius);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.3rem; margin-bottom: 0.5rem;
+            box-shadow: var(--shadow-glow);
+        }
+        .sidebar-brand h4 {
+            font-weight: 800; font-size: 1rem;
+            letter-spacing: -0.02em;
+        }
+        .sidebar-brand small {
+            font-size: 0.65rem; color: var(--text-muted);
+            text-transform: uppercase; letter-spacing: 0.08em;
+        }
+        .sidebar-nav { padding: 1rem 0.75rem; flex: 1; overflow-y: auto; }
+        .sidebar-label {
+            font-size: 0.6rem; text-transform: uppercase;
+            letter-spacing: 0.1em; color: var(--text-muted);
+            font-weight: 700; padding: 0.75rem 0.75rem 0.5rem;
+        }
+        .nav-item {
+            display: flex; align-items: center; gap: 0.7rem;
+            padding: 0.6rem 0.85rem; border-radius: 10px;
+            color: var(--text-secondary); text-decoration: none;
+            font-size: 0.85rem; font-weight: 500;
+            cursor: pointer; transition: all 0.2s ease;
+            margin-bottom: 2px; border: none; background: none;
+            width: 100%; text-align: left;
+        }
+        .nav-item:hover {
+            background: rgba(255,255,255,0.05);
+            color: var(--white);
+        }
+        .nav-item.active {
+            background: var(--primary);
+            color: var(--white);
+            box-shadow: 0 4px 12px rgba(99,102,241,0.35);
+        }
+        .nav-item i { font-size: 1.05rem; width: 20px; text-align: center; }
+        .sidebar-footer {
+            padding: 1rem 1.25rem;
+            border-top: 1px solid var(--card-border);
+            font-size: 0.7rem; color: var(--text-muted);
+        }
+
+        /* ═══ MAIN CONTENT ═══ */
+        .main-content {
+            margin-left: var(--sidebar-width);
+            min-height: 100vh;
+            padding: 0;
+        }
+
+        /* ═══ TOPBAR ═══ */
+        .topbar {
+            position: sticky; top: 0; z-index: 100;
+            background: rgba(15,23,42,0.85);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--card-border);
+            padding: 0.75rem 2rem;
+            display: flex; align-items: center;
+            justify-content: space-between;
+        }
+        .topbar h1 {
+            font-size: 1.25rem; font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+        .topbar .badge-online {
+            display: inline-flex; align-items: center; gap: 0.3rem;
+            background: var(--success-bg); color: var(--success);
+            padding: 0.3rem 0.75rem; border-radius: 20px;
+            font-size: 0.72rem; font-weight: 600;
+        }
+        .topbar .badge-online .dot {
+            width: 6px; height: 6px; border-radius: 50%;
+            background: var(--success);
+            animation: pulse-dot 2s infinite;
+        }
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+
+        /* ═══ CONTENT AREA ═══ */
+        .content { padding: 1.5rem 2rem 3rem; }
+
+        /* ═══ PAGE SECTIONS (TAB PANELS) ═══ */
+        .page-section { display: none; }
+        .page-section.active { display: block; animation: fadeIn 0.35s ease; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ═══ CARDS ═══ */
+        .card {
+            background: var(--card);
+            border: 1px solid var(--card-border);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow);
+            transition: all 0.25s ease;
+        }
+        .card:hover { border-color: rgba(99,102,241,0.3); }
+        .card-header {
+            padding: 1rem 1.25rem;
+            border-bottom: 1px solid var(--card-border);
+            font-weight: 700; font-size: 0.85rem;
+            display: flex; align-items: center; gap: 0.5rem;
+        }
+        .card-body { padding: 1.25rem; }
+
+        /* ═══ STAT CARDS ═══ */
+        .stat-card {
+            border-radius: var(--radius-lg);
+            padding: 1.25rem 1.5rem;
+            position: relative; overflow: hidden;
+            border: 1px solid var(--card-border);
+            transition: all 0.3s ease;
+            background: var(--card);
+        }
+        .stat-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-lg);
+        }
+        .stat-card .stat-icon {
+            width: 48px; height: 48px; border-radius: var(--radius);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.2rem;
+        }
+        .stat-card .stat-value {
+            font-size: 1.85rem; font-weight: 900;
+            letter-spacing: -0.03em; line-height: 1;
+        }
+        .stat-card .stat-label {
+            font-size: 0.75rem; font-weight: 500;
+            color: var(--text-muted); margin-top: 0.2rem;
+        }
+        .stat-card::after {
+            content: '';
+            position: absolute; top: -50%; right: -30%;
+            width: 120px; height: 120px; border-radius: 50%;
+            opacity: 0.06;
+        }
+        .stat-total .stat-icon { background: var(--primary-bg); color: var(--primary); }
+        .stat-total::after { background: var(--primary); }
+        .stat-pass .stat-icon { background: var(--success-bg); color: var(--success); }
+        .stat-pass::after { background: var(--success); }
+        .stat-fail .stat-icon { background: var(--danger-bg); color: var(--danger); }
+        .stat-fail::after { background: var(--danger); }
+        .stat-rate .stat-icon { background: var(--warning-bg); color: var(--warning); }
+        .stat-rate::after { background: var(--warning); }
+
+        /* ═══ GRID ═══ */
+        .grid { display: grid; gap: 1rem; }
+        .grid-4 { grid-template-columns: repeat(4, 1fr); }
+        .grid-3 { grid-template-columns: repeat(3, 1fr); }
+        .grid-2 { grid-template-columns: repeat(2, 1fr); }
+        .grid-1-2 { grid-template-columns: 1fr 2fr; }
+        .grid-2-1 { grid-template-columns: 2fr 1fr; }
+
+        /* ═══ BUTTONS ═══ */
+        .btn {
+            display: inline-flex; align-items: center; gap: 0.4rem;
+            padding: 0.55rem 1.1rem; border-radius: 10px;
+            font-family: inherit; font-weight: 600; font-size: 0.82rem;
+            cursor: pointer; transition: all 0.2s ease;
+            border: none; text-decoration: none;
+        }
+        .btn-primary { background: var(--primary); color: var(--white); }
+        .btn-primary:hover {
+            background: var(--primary-dark);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(99,102,241,0.35);
+        }
+        .btn-gradient { background: var(--gradient-1); color: var(--white); }
+        .btn-gradient:hover {
+            opacity: 0.9; transform: translateY(-1px);
+            box-shadow: var(--shadow-glow);
+        }
+        .btn-ghost {
+            background: transparent;
+            border: 1px solid var(--card-border);
+            color: var(--text-secondary);
+        }
+        .btn-ghost:hover { background: var(--surface); color: var(--white); }
+        .btn-danger { background: var(--danger); color: var(--white); }
+        .btn-danger:hover { background: #dc2626; }
+        .btn-success { background: var(--success); color: var(--white); }
+        .btn-success:hover { background: #059669; }
+        .btn-sm { padding: 0.4rem 0.7rem; font-size: 0.75rem; }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none !important; }
+
+        /* ═══ FORM ELEMENTS ═══ */
+        .form-group { margin-bottom: 1rem; }
+        .form-label {
+            display: block; font-weight: 600; font-size: 0.78rem;
+            color: var(--text-secondary); margin-bottom: 0.35rem;
+            letter-spacing: 0.02em;
+        }
+        .form-control, .form-select {
+            width: 100%; padding: 0.6rem 0.85rem;
+            background: var(--surface); color: var(--text);
+            border: 1.5px solid var(--card-border);
+            border-radius: 10px; font-family: inherit;
+            font-size: 0.85rem; transition: all 0.2s ease;
+            outline: none;
+        }
+        .form-control:focus, .form-select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(99,102,241,0.2);
+        }
+        .form-select { cursor: pointer; appearance: auto; }
+
+        /* ═══ TABLES ═══ */
+        .table-wrap { overflow-x: auto; border-radius: var(--radius); }
+        table {
+            width: 100%; border-collapse: collapse;
+            font-size: 0.82rem;
+        }
+        thead th {
+            background: var(--surface); color: var(--text-secondary);
+            font-weight: 700; font-size: 0.7rem;
+            text-transform: uppercase; letter-spacing: 0.06em;
+            padding: 0.7rem 1rem; text-align: left;
+            border-bottom: 2px solid var(--card-border);
+        }
+        tbody td {
+            padding: 0.7rem 1rem;
+            border-bottom: 1px solid rgba(51,65,85,0.5);
+            vertical-align: middle;
+        }
+        tbody tr { transition: background 0.15s; }
+        tbody tr:hover { background: rgba(99,102,241,0.06); }
+
+        /* ═══ BADGES ═══ */
+        .badge {
+            display: inline-flex; align-items: center; gap: 0.25rem;
+            padding: 0.25em 0.6em; border-radius: 6px;
+            font-size: 0.72rem; font-weight: 600;
+        }
+        .badge-pass { background: var(--success-bg); color: var(--success); }
+        .badge-fail { background: var(--danger-bg); color: var(--danger); }
+        .badge-primary { background: var(--primary-bg); color: var(--primary-light); }
+
+        /* ═══ ALERTS ═══ */
+        .alert {
+            padding: 0.85rem 1rem; border-radius: var(--radius);
+            font-size: 0.82rem; font-weight: 500;
+            display: flex; align-items: center; gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+        .alert-success { background: var(--success-bg); color: var(--success); border: 1px solid rgba(16,185,129,0.2); }
+        .alert-danger { background: var(--danger-bg); color: var(--danger); border: 1px solid rgba(239,68,68,0.2); }
+        .alert-warning { background: var(--warning-bg); color: var(--warning); border: 1px solid rgba(245,158,11,0.2); }
+
+        /* ═══ RESULT DISPLAY ═══ */
+        .result-display {
+            text-align: center; padding: 2rem;
+            border-radius: var(--radius-lg);
+            border: 2px dashed var(--card-border);
+            transition: all 0.3s ease;
+        }
+        .result-display.pass {
+            border-color: var(--success);
+            background: var(--success-bg);
+        }
+        .result-display.fail {
+            border-color: var(--danger);
+            background: var(--danger-bg);
+        }
+        .result-display .result-icon {
+            font-size: 3rem; margin-bottom: 0.5rem;
+        }
+        .result-display .result-text {
+            font-size: 1.5rem; font-weight: 900;
+            letter-spacing: -0.02em;
+        }
+
+        /* ═══ CHART CONTAINER ═══ */
+        .chart-container { position: relative; }
+        .chart-container canvas { max-height: 280px; }
+
+        /* ═══ SECTION HEADING ═══ */
+        .section-heading {
+            margin-bottom: 1.25rem;
+        }
+        .section-heading h2 {
+            font-size: 1.3rem; font-weight: 800;
+            letter-spacing: -0.02em;
+        }
+        .section-heading p {
+            color: var(--text-muted); font-size: 0.82rem; margin-top: 0.15rem;
+        }
+
+        /* ═══ LOADING SPINNER ═══ */
+        .spinner {
+            width: 20px; height: 20px;
+            border: 2.5px solid rgba(255,255,255,0.2);
+            border-top-color: var(--white);
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+            display: inline-block;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ═══ ALGO CARD ═══ */
+        .algo-card {
+            padding: 1rem 1.25rem;
+            background: var(--surface);
+            border: 2px solid var(--card-border);
+            border-radius: var(--radius);
+            cursor: pointer; transition: all 0.2s ease;
+        }
+        .algo-card:hover { border-color: var(--primary-light); }
+        .algo-card.selected {
+            border-color: var(--primary);
+            background: var(--primary-bg);
+            box-shadow: 0 0 0 3px rgba(99,102,241,0.15);
+        }
+        .algo-card h5 { font-size: 0.9rem; font-weight: 700; }
+        .algo-card p { font-size: 0.75rem; color: var(--text-muted); margin-top: 0.2rem; }
+
+        /* ═══ GAUGE ═══ */
+        .gauge-wrap {
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            padding: 1.5rem;
+        }
+        .gauge-value {
+            font-size: 2.5rem; font-weight: 900;
+            letter-spacing: -0.03em;
+        }
+        .gauge-label {
+            font-size: 0.8rem; color: var(--text-muted);
+            font-weight: 500; margin-top: 0.25rem;
+        }
+
+        /* ═══ STAGGER ANIMATION ═══ */
+        .stagger > * { animation: fadeIn 0.35s ease backwards; }
+        .stagger > *:nth-child(1) { animation-delay: 0.05s; }
+        .stagger > *:nth-child(2) { animation-delay: 0.1s; }
+        .stagger > *:nth-child(3) { animation-delay: 0.15s; }
+        .stagger > *:nth-child(4) { animation-delay: 0.2s; }
+
+        /* ═══ EMPTY STATE ═══ */
+        .empty-state {
+            text-align: center; padding: 3rem 1rem;
+        }
+        .empty-state .empty-icon {
+            width: 72px; height: 72px; border-radius: 50%;
+            background: var(--surface);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.75rem; color: var(--text-muted);
+            margin: 0 auto 1rem;
+        }
+        .empty-state h5 { font-weight: 700; color: var(--text-secondary); }
+        .empty-state p { color: var(--text-muted); font-size: 0.82rem; max-width: 320px; margin: 0.5rem auto; }
+
+        /* ═══ MOBILE RESPONSIVE ═══ */
+        .sidebar-toggle { display: none; background: none; border: none; color: var(--text); font-size: 1.3rem; cursor: pointer; }
+        @media (max-width: 991px) {
+            .sidebar { transform: translateX(-100%); }
+            .sidebar.show { transform: translateX(0); }
+            .main-content { margin-left: 0; }
+            .sidebar-toggle { display: block; }
+            .grid-4 { grid-template-columns: repeat(2, 1fr); }
+            .grid-3 { grid-template-columns: 1fr; }
+            .grid-2, .grid-1-2, .grid-2-1 { grid-template-columns: 1fr; }
+            .content { padding: 1rem; }
+            .topbar { padding: 0.75rem 1rem; }
+        }
+        @media (max-width: 600px) {
+            .grid-4 { grid-template-columns: 1fr 1fr; }
+        }
+
+        /* ═══ TRAINING REPORT ═══ */
+        .report-pre {
+            background: var(--bg); color: var(--accent);
+            padding: 1rem; border-radius: var(--radius);
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 0.78rem; white-space: pre-wrap;
+            overflow-x: auto; line-height: 1.6;
+            border: 1px solid var(--card-border);
+        }
+
+        /* ═══ SCORE INPUT GROUP ═══ */
+        .score-input-group {
+            display: flex; align-items: center; gap: 0.75rem;
+        }
+        .score-input-group input[type="range"] {
+            flex: 1; accent-color: var(--primary);
+            height: 6px;
+        }
+        .score-input-group .score-val {
+            min-width: 42px; text-align: center;
+            font-weight: 800; font-size: 1.1rem;
+            color: var(--primary-light);
+        }
+
+        /* ═══ PREDICTION CARD ═══ */
+        .pred-feature-grid {
+            display: grid; grid-template-columns: repeat(2, 1fr);
+            gap: 0.5rem; font-size: 0.8rem;
+        }
+        .pred-feature-item {
+            background: var(--surface);
+            padding: 0.5rem 0.75rem;
+            border-radius: 8px;
+        }
+        .pred-feature-item .pf-label {
+            font-size: 0.65rem; text-transform: uppercase;
+            letter-spacing: 0.05em; color: var(--text-muted);
+            font-weight: 600;
+        }
+        .pred-feature-item .pf-value {
+            font-weight: 600; color: var(--text);
+            margin-top: 0.1rem;
+        }
+    </style>
+</head>
+<body>
+
+<!-- ════════════ SIDEBAR ════════════ -->
+<aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+        <div class="brand-icon"><i class="bi bi-mortarboard-fill"></i></div>
+        <h4>PassFail Predictor</h4>
+        <small>ML Classification Dashboard</small>
+    </div>
+    <nav class="sidebar-nav">
+        <div class="sidebar-label">Main</div>
+        <button class="nav-item active" onclick="showPage('dashboard', this)">
+            <i class="bi bi-grid-1x2-fill"></i> Dashboard
+        </button>
+        <button class="nav-item" onclick="showPage('train', this)">
+            <i class="bi bi-cpu-fill"></i> Train Model
+        </button>
+        <button class="nav-item" onclick="showPage('predict', this)">
+            <i class="bi bi-magic"></i> Predict
+        </button>
+        <div class="sidebar-label" style="margin-top:0.5rem;">Analytics</div>
+        <button class="nav-item" onclick="showPage('statistics', this)">
+            <i class="bi bi-bar-chart-fill"></i> Statistics
+        </button>
+        <button class="nav-item" onclick="showPage('history', this)">
+            <i class="bi bi-clock-history"></i> History
+        </button>
+    </nav>
+    <div class="sidebar-footer">
+        <div>PyTech Arena 2026</div>
+        <div>JNTUGV College</div>
+    </div>
+</aside>
+
+<!-- ════════════ MAIN CONTENT ════════════ -->
+<main class="main-content">
+    <!-- Topbar -->
+    <header class="topbar">
+        <div style="display:flex;align-items:center;gap:0.75rem;">
+            <button class="sidebar-toggle" onclick="document.getElementById('sidebar').classList.toggle('show')">
+                <i class="bi bi-list"></i>
+            </button>
+            <h1 id="pageTitle">Dashboard</h1>
+        </div>
+        <div style="display:flex;align-items:center;gap:1rem;">
+            <span class="badge-online"><span class="dot"></span> {% if data_loaded %}Dataset Loaded{% else %}No Dataset{% endif %}</span>
+        </div>
+    </header>
+
+    <div class="content">
+
+        <!-- ════════════════════════════════════════════════
+             PAGE 1: DASHBOARD
+             ════════════════════════════════════════════════ -->
+        <div class="page-section active" id="page-dashboard">
+            <div class="section-heading">
+                <h2><i class="bi bi-grid-1x2-fill" style="color:var(--primary);"></i> Overview</h2>
+                <p>Key metrics and data insights at a glance</p>
+            </div>
+
+            {% if stats %}
+            <!-- Stat Cards -->
+            <div class="grid grid-4 stagger" style="margin-bottom:1.25rem;">
+                <div class="stat-card stat-total">
+                    <div style="display:flex;align-items:center;gap:0.75rem;">
+                        <div class="stat-icon"><i class="bi bi-people-fill"></i></div>
+                        <div>
+                            <div class="stat-value">{{ stats.total_students }}</div>
+                            <div class="stat-label">Total Students</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="stat-card stat-pass">
+                    <div style="display:flex;align-items:center;gap:0.75rem;">
+                        <div class="stat-icon"><i class="bi bi-check-circle-fill"></i></div>
+                        <div>
+                            <div class="stat-value">{{ stats.pass_count }}</div>
+                            <div class="stat-label">Passed</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="stat-card stat-fail">
+                    <div style="display:flex;align-items:center;gap:0.75rem;">
+                        <div class="stat-icon"><i class="bi bi-x-circle-fill"></i></div>
+                        <div>
+                            <div class="stat-value">{{ stats.fail_count }}</div>
+                            <div class="stat-label">Failed</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="stat-card stat-rate">
+                    <div style="display:flex;align-items:center;gap:0.75rem;">
+                        <div class="stat-icon"><i class="bi bi-percent"></i></div>
+                        <div>
+                            <div class="stat-value">{{ stats.pass_percentage }}%</div>
+                            <div class="stat-label">Pass Rate</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts Row 1 -->
+            <div class="grid grid-3" style="margin-bottom:1rem;">
+                <div class="card">
+                    <div class="card-header"><i class="bi bi-pie-chart-fill" style="color:var(--primary);"></i> Pass / Fail Distribution</div>
+                    <div class="card-body chart-container">
+                        <canvas id="chartPassFail"></canvas>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header"><i class="bi bi-bar-chart-fill" style="color:var(--accent);"></i> Average Scores</div>
+                    <div class="card-body chart-container">
+                        <canvas id="chartAvgScores"></canvas>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header"><i class="bi bi-gender-ambiguous" style="color:var(--secondary);"></i> Gender Split</div>
+                    <div class="card-body chart-container">
+                        <canvas id="chartGender"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Model Info Row -->
+            <div class="grid grid-2">
+                <div class="card">
+                    <div class="card-header"><i class="bi bi-cpu-fill" style="color:var(--warning);"></i> Model Status</div>
+                    <div class="card-body">
+                        {% if training_info %}
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;">
+                            <div style="background:var(--surface);padding:0.75rem;border-radius:var(--radius);">
+                                <div style="font-size:0.65rem;text-transform:uppercase;color:var(--text-muted);font-weight:600;">Model</div>
+                                <div style="font-weight:700;margin-top:0.2rem;">{{ training_info.model_name }}</div>
+                            </div>
+                            <div style="background:var(--surface);padding:0.75rem;border-radius:var(--radius);">
+                                <div style="font-size:0.65rem;text-transform:uppercase;color:var(--text-muted);font-weight:600;">Accuracy</div>
+                                <div style="font-weight:700;margin-top:0.2rem;color:var(--success);">{{ "%.2f"|format(training_info.accuracy * 100) }}%</div>
+                            </div>
+                            <div style="background:var(--surface);padding:0.75rem;border-radius:var(--radius);">
+                                <div style="font-size:0.65rem;text-transform:uppercase;color:var(--text-muted);font-weight:600;">Train Samples</div>
+                                <div style="font-weight:700;margin-top:0.2rem;">{{ training_info.train_samples }}</div>
+                            </div>
+                            <div style="background:var(--surface);padding:0.75rem;border-radius:var(--radius);">
+                                <div style="font-size:0.65rem;text-transform:uppercase;color:var(--text-muted);font-weight:600;">Last Trained</div>
+                                <div style="font-weight:700;margin-top:0.2rem;font-size:0.82rem;">{{ training_info.timestamp }}</div>
+                            </div>
+                        </div>
+                        {% else %}
+                        <div class="empty-state" style="padding:2rem;">
+                            <div class="empty-icon" style="width:56px;height:56px;font-size:1.4rem;"><i class="bi bi-cpu"></i></div>
+                            <h5>No Model Trained</h5>
+                            <p>Go to Train Model to get started.</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header"><i class="bi bi-clock-history" style="color:var(--accent);"></i> Recent Predictions</div>
+                    <div class="card-body">
+                        {% if history %}
+                        <div class="table-wrap">
+                            <table>
+                                <thead><tr><th>#</th><th>Result</th><th>Math</th><th>Read</th><th>Write</th></tr></thead>
+                                <tbody>
+                                    {% for pred in history[-5:]|reverse %}
+                                    <tr>
+                                        <td style="color:var(--text-muted);">{{ loop.index }}</td>
+                                        <td><span class="badge badge-{{ 'pass' if pred.result == 'Pass' else 'fail' }}"><i class="bi bi-{{ 'check' if pred.result == 'Pass' else 'x' }}"></i> {{ pred.result }}</span></td>
+                                        <td>{{ pred.scores.math }}</td>
+                                        <td>{{ pred.scores.reading }}</td>
+                                        <td>{{ pred.scores.writing }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                        <div class="empty-state" style="padding:2rem;">
+                            <div class="empty-icon" style="width:56px;height:56px;font-size:1.4rem;"><i class="bi bi-inbox"></i></div>
+                            <h5>No Predictions Yet</h5>
+                            <p>Make your first prediction to see results here.</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <div class="alert alert-warning"><i class="bi bi-exclamation-triangle-fill"></i> Dataset not loaded. Place StudentsPerformance.csv in the project folder and restart.</div>
+            {% endif %}
+        </div>
+
+
+        <!-- ════════════════════════════════════════════════
+             PAGE 2: TRAIN MODEL
+             ════════════════════════════════════════════════ -->
+        <div class="page-section" id="page-train">
+            <div class="section-heading">
+                <h2><i class="bi bi-cpu-fill" style="color:var(--primary);"></i> Train Model</h2>
+                <p>Select an ML algorithm and train on the dataset</p>
+            </div>
+
+            <div class="grid grid-1-2">
+                <!-- Left: Algorithm Selection -->
+                <div class="card">
+                    <div class="card-header"><i class="bi bi-gear-fill" style="color:var(--secondary);"></i> Algorithm</div>
+                    <div class="card-body">
+                        <div class="algo-card selected" id="algo-logistic" onclick="selectAlgo('logistic')">
+                            <div style="display:flex;align-items:center;gap:0.5rem;">
+                                <i class="bi bi-diagram-3-fill" style="color:var(--primary);font-size:1.1rem;"></i>
+                                <h5>Logistic Regression</h5>
+                            </div>
+                            <p>Linear model — great for binary classification, fast & interpretable.</p>
+                        </div>
+                        <div style="height:0.75rem;"></div>
+                        <div class="algo-card" id="algo-tree" onclick="selectAlgo('tree')">
+                            <div style="display:flex;align-items:center;gap:0.5rem;">
+                                <i class="bi bi-tree-fill" style="color:var(--success);font-size:1.1rem;"></i>
+                                <h5>Decision Tree</h5>
+                            </div>
+                            <p>Non-linear model — captures complex patterns, 100% potential accuracy.</p>
+                        </div>
+                        <div style="margin-top:1.25rem;">
+                            <button class="btn btn-gradient" style="width:100%;justify-content:center;padding:0.7rem;" onclick="trainModel()" id="trainBtn">
+                                <i class="bi bi-rocket-takeoff-fill"></i> Train Model
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: Results -->
+                <div class="card">
+                    <div class="card-header"><i class="bi bi-graph-up" style="color:var(--success);"></i> Training Results</div>
+                    <div class="card-body" id="trainResults">
+                        <div class="empty-state">
+                            <div class="empty-icon"><i class="bi bi-lightning"></i></div>
+                            <h5>Ready to Train</h5>
+                            <p>Select an algorithm and click Train to see results with accuracy gauge and classification report.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+        <!-- ════════════════════════════════════════════════
+             PAGE 3: PREDICT
+             ════════════════════════════════════════════════ -->
+        <div class="page-section" id="page-predict">
+            <div class="section-heading">
+                <h2><i class="bi bi-magic" style="color:var(--secondary);"></i> Predict Pass / Fail</h2>
+                <p>Enter student details and scores to predict the outcome</p>
+            </div>
+
+            <div class="grid grid-1-2">
+                <!-- Form -->
+                <div class="card">
+                    <div class="card-header"><i class="bi bi-person-fill-gear" style="color:var(--primary);"></i> Student Details</div>
+                    <div class="card-body">
+                        <div class="form-group">
+                            <label class="form-label">Gender</label>
+                            <select class="form-select" id="inp-gender">
+                                <option value="male">Male</option>
+                                <option value="female">Female</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Race / Ethnicity</label>
+                            <select class="form-select" id="inp-ethnicity">
+                                <option value="group A">Group A</option>
+                                <option value="group B">Group B</option>
+                                <option value="group C" selected>Group C</option>
+                                <option value="group D">Group D</option>
+                                <option value="group E">Group E</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Parental Education</label>
+                            <select class="form-select" id="inp-education">
+                                <option value="some high school">Some High School</option>
+                                <option value="high school">High School</option>
+                                <option value="some college" selected>Some College</option>
+                                <option value="associate's degree">Associate's Degree</option>
+                                <option value="bachelor's degree">Bachelor's Degree</option>
+                                <option value="master's degree">Master's Degree</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Lunch Type</label>
+                            <select class="form-select" id="inp-lunch">
+                                <option value="standard" selected>Standard</option>
+                                <option value="free/reduced">Free / Reduced</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Test Preparation Course</label>
+                            <select class="form-select" id="inp-testprep">
+                                <option value="none" selected>None</option>
+                                <option value="completed">Completed</option>
+                            </select>
+                        </div>
+
+                        <div style="border-top:1px solid var(--card-border);margin:1rem 0;padding-top:1rem;">
+                            <div style="font-weight:700;font-size:0.85rem;margin-bottom:0.75rem;"><i class="bi bi-pencil-square" style="color:var(--accent);"></i> Scores (0 – 100)</div>
+                            <div class="form-group">
+                                <label class="form-label">Math Score</label>
+                                <div class="score-input-group">
+                                    <input type="range" min="0" max="100" value="65" id="inp-math" oninput="document.getElementById('val-math').textContent=this.value">
+                                    <span class="score-val" id="val-math">65</span>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Reading Score</label>
+                                <div class="score-input-group">
+                                    <input type="range" min="0" max="100" value="65" id="inp-reading" oninput="document.getElementById('val-reading').textContent=this.value">
+                                    <span class="score-val" id="val-reading">65</span>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Writing Score</label>
+                                <div class="score-input-group">
+                                    <input type="range" min="0" max="100" value="65" id="inp-writing" oninput="document.getElementById('val-writing').textContent=this.value">
+                                    <span class="score-val" id="val-writing">65</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button class="btn btn-gradient" style="width:100%;justify-content:center;padding:0.7rem;" onclick="doPrediction()" id="predictBtn">
+                            <i class="bi bi-magic"></i> Predict Now
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Result -->
+                <div class="card">
+                    <div class="card-header"><i class="bi bi-eye-fill" style="color:var(--success);"></i> Prediction Result</div>
+                    <div class="card-body" id="predictResult">
+                        <div class="empty-state">
+                            <div class="empty-icon"><i class="bi bi-magic"></i></div>
+                            <h5>Awaiting Prediction</h5>
+                            <p>Fill in the form and click Predict to see the result with a detailed score breakdown chart.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+        <!-- ════════════════════════════════════════════════
+             PAGE 4: STATISTICS
+             ════════════════════════════════════════════════ -->
+        <div class="page-section" id="page-statistics">
+            <div class="section-heading">
+                <h2><i class="bi bi-bar-chart-fill" style="color:var(--accent);"></i> Dataset Statistics</h2>
+                <p>Deep dive into the dataset with interactive visualizations</p>
+            </div>
+
+            {% if stats %}
+            <!-- Score Distributions -->
+            <div class="grid grid-3" style="margin-bottom:1rem;">
+                <div class="card">
+                    <div class="card-header"><i class="bi bi-calculator" style="color:var(--primary);"></i> Math Scores</div>
+                    <div class="card-body chart-container"><canvas id="chartMathDist"></canvas></div>
+                </div>
+                <div class="card">
+                    <div class="card-header"><i class="bi bi-book" style="color:var(--secondary);"></i> Reading Scores</div>
+                    <div class="card-body chart-container"><canvas id="chartReadDist"></canvas></div>
+                </div>
+                <div class="card">
+                    <div class="card-header"><i class="bi bi-pen" style="color:var(--accent);"></i> Writing Scores</div>
+                    <div class="card-body chart-container"><canvas id="chartWriteDist"></canvas></div>
+                </div>
+            </div>
+
+            <!-- Breakdown Charts -->
+            <div class="grid grid-2" style="margin-bottom:1rem;">
+                <div class="card">
+                    <div class="card-header"><i class="bi bi-people-fill" style="color:var(--warning);"></i> Race / Ethnicity</div>
+                    <div class="card-body chart-container"><canvas id="chartEthnicity"></canvas></div>
+                </div>
+                <div class="card">
+                    <div class="card-header"><i class="bi bi-mortarboard-fill" style="color:var(--secondary);"></i> Parental Education</div>
+                    <div class="card-body chart-container"><canvas id="chartEducation"></canvas></div>
+                </div>
+            </div>
+
+            <div class="grid grid-2">
+                <div class="card">
+                    <div class="card-header"><i class="bi bi-cup-hot-fill" style="color:var(--success);"></i> Lunch Type</div>
+                    <div class="card-body chart-container"><canvas id="chartLunch"></canvas></div>
+                </div>
+                <div class="card">
+                    <div class="card-header"><i class="bi bi-journal-check" style="color:var(--primary);"></i> Test Preparation</div>
+                    <div class="card-body chart-container"><canvas id="chartPrep"></canvas></div>
+                </div>
+            </div>
+            {% else %}
+            <div class="alert alert-warning"><i class="bi bi-exclamation-triangle-fill"></i> Dataset not available for statistics.</div>
+            {% endif %}
+        </div>
+
+
+        <!-- ════════════════════════════════════════════════
+             PAGE 5: HISTORY
+             ════════════════════════════════════════════════ -->
+        <div class="page-section" id="page-history">
+            <div class="section-heading" style="display:flex;justify-content:space-between;align-items:flex-start;">
+                <div>
+                    <h2><i class="bi bi-clock-history" style="color:var(--accent);"></i> Prediction History</h2>
+                    <p>All past predictions stored in data.txt</p>
+                </div>
+                <button class="btn btn-danger btn-sm" onclick="clearHistory()"><i class="bi bi-trash"></i> Clear All</button>
+            </div>
+
+            {% if history %}
+            <div class="grid grid-3" style="margin-bottom:1rem;">
+                <div class="card">
+                    <div class="card-header"><i class="bi bi-pie-chart-fill" style="color:var(--primary);"></i> Pass vs Fail</div>
+                    <div class="card-body chart-container"><canvas id="chartHistPF"></canvas></div>
+                </div>
+                <div class="card">
+                    <div class="card-header"><i class="bi bi-graph-up" style="color:var(--accent);"></i> Score Trends</div>
+                    <div class="card-body chart-container"><canvas id="chartHistTrend"></canvas></div>
+                </div>
+                <div class="card">
+                    <div class="card-header"><i class="bi bi-bar-chart-fill" style="color:var(--secondary);"></i> Avg Predicted Scores</div>
+                    <div class="card-body chart-container"><canvas id="chartHistAvg"></canvas></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header"><i class="bi bi-table" style="color:var(--text-muted);"></i> All Predictions ({{ history|length }})</div>
+                <div class="card-body" style="padding:0;">
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>#</th><th>Result</th><th>Math</th><th>Reading</th><th>Writing</th>
+                                    <th>Gender</th><th>Test Prep</th><th>Timestamp</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for pred in history %}
+                                <tr>
+                                    <td style="color:var(--text-muted);">{{ loop.index }}</td>
+                                    <td><span class="badge badge-{{ 'pass' if pred.result == 'Pass' else 'fail' }}"><i class="bi bi-{{ 'check' if pred.result == 'Pass' else 'x' }}"></i> {{ pred.result }}</span></td>
+                                    <td>{{ pred.scores.math }}</td>
+                                    <td>{{ pred.scores.reading }}</td>
+                                    <td>{{ pred.scores.writing }}</td>
+                                    <td style="text-transform:capitalize;">{{ pred.features.gender }}</td>
+                                    <td style="text-transform:capitalize;">{{ pred.features['test preparation course'] }}</td>
+                                    <td style="color:var(--text-muted);font-size:0.78rem;">{{ pred.timestamp }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <div class="card">
+                <div class="card-body">
+                    <div class="empty-state">
+                        <div class="empty-icon"><i class="bi bi-inbox"></i></div>
+                        <h5>No Predictions Yet</h5>
+                        <p>Make predictions from the Predict page and they will appear here.</p>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+    </div><!-- .content -->
+</main>
+
+<!-- ════════════════════════════════════════════════════════
+     JAVASCRIPT
+     ════════════════════════════════════════════════════════ -->
+<script>
+    // ── Chart.js Global Config ──
+    Chart.defaults.color = '#94a3b8';
+    Chart.defaults.font.family = "'Inter', sans-serif";
+    Chart.defaults.font.size = 11;
+    Chart.defaults.plugins.legend.labels.usePointStyle = true;
+    Chart.defaults.plugins.legend.labels.pointStyleWidth = 8;
+    Chart.defaults.elements.arc.borderWidth = 2;
+    Chart.defaults.elements.arc.borderColor = '#1e293b';
+
+    const COLORS = {
+        primary: '#6366f1', secondary: '#8b5cf6', accent: '#06b6d4',
+        success: '#10b981', warning: '#f59e0b', danger: '#ef4444',
+        pink: '#ec4899', teal: '#14b8a6', orange: '#f97316',
+        indigo: '#818cf8', card: '#1e293b', surface: '#334155',
+    };
+    const PALETTE = [COLORS.primary, COLORS.secondary, COLORS.accent, COLORS.success, COLORS.warning, COLORS.danger, COLORS.pink, COLORS.teal, COLORS.orange, COLORS.indigo];
+
+    let selectedAlgo = 'logistic';
+
+    // ── Page Navigation ──
+    function showPage(name, btn) {
+        document.querySelectorAll('.page-section').forEach(s => s.classList.remove('active'));
+        document.getElementById('page-' + name).classList.add('active');
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        if (btn) btn.classList.add('active');
+        const titles = { dashboard: 'Dashboard', train: 'Train Model', predict: 'Predict', statistics: 'Statistics', history: 'History' };
+        document.getElementById('pageTitle').textContent = titles[name] || name;
+    }
+
+    // ── Algorithm Selection ──
+    function selectAlgo(algo) {
+        selectedAlgo = algo;
+        document.getElementById('algo-logistic').classList.toggle('selected', algo === 'logistic');
+        document.getElementById('algo-tree').classList.toggle('selected', algo === 'tree');
+    }
+
+    // ── Train Model ──
+    async function trainModel() {
+        const btn = document.getElementById('trainBtn');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner"></span> Training...';
+
+        try {
+            const res = await fetch('/api/train', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ algorithm: selectedAlgo }),
+            });
+            const data = await res.json();
+
+            if (data.error) {
+                document.getElementById('trainResults').innerHTML = `<div class="alert alert-danger"><i class="bi bi-exclamation-triangle-fill"></i> ${data.error}</div>`;
+            } else {
+                document.getElementById('trainResults').innerHTML = `
+                    <div class="grid grid-2" style="margin-bottom:1rem;">
+                        <div class="gauge-wrap card" style="border:2px solid var(--success);">
+                            <div class="gauge-value" style="color:var(--success);">${data.accuracy}%</div>
+                            <div class="gauge-label">Model Accuracy</div>
+                            <canvas id="gaugeChart" style="max-height:160px;margin-top:0.75rem;"></canvas>
+                        </div>
+                        <div>
+                            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;margin-bottom:0.75rem;">
+                                <div style="background:var(--surface);padding:0.65rem;border-radius:var(--radius);">
+                                    <div style="font-size:0.6rem;text-transform:uppercase;color:var(--text-muted);font-weight:600;">Model</div>
+                                    <div style="font-weight:700;font-size:0.85rem;margin-top:0.15rem;">${data.model_name}</div>
+                                </div>
+                                <div style="background:var(--surface);padding:0.65rem;border-radius:var(--radius);">
+                                    <div style="font-size:0.6rem;text-transform:uppercase;color:var(--text-muted);font-weight:600;">Accuracy</div>
+                                    <div style="font-weight:700;font-size:0.85rem;margin-top:0.15rem;color:var(--success);">${data.accuracy}%</div>
+                                </div>
+                                <div style="background:var(--surface);padding:0.65rem;border-radius:var(--radius);">
+                                    <div style="font-size:0.6rem;text-transform:uppercase;color:var(--text-muted);font-weight:600;">Train Samples</div>
+                                    <div style="font-weight:700;font-size:0.85rem;margin-top:0.15rem;">${data.train_samples}</div>
+                                </div>
+                                <div style="background:var(--surface);padding:0.65rem;border-radius:var(--radius);">
+                                    <div style="font-size:0.6rem;text-transform:uppercase;color:var(--text-muted);font-weight:600;">Test Samples</div>
+                                    <div style="font-weight:700;font-size:0.85rem;margin-top:0.15rem;">${data.test_samples}</div>
+                                </div>
+                            </div>
+                            <div style="font-weight:700;font-size:0.78rem;margin-bottom:0.4rem;"><i class="bi bi-file-text"></i> Classification Report</div>
+                            <pre class="report-pre">${data.report}</pre>
+                        </div>
+                    </div>
+                `;
+                // Draw gauge
+                new Chart(document.getElementById('gaugeChart'), {
+                    type: 'doughnut',
+                    data: {
+                        datasets: [{
+                            data: [data.accuracy, 100 - data.accuracy],
+                            backgroundColor: [COLORS.success, COLORS.surface],
+                            borderWidth: 0,
+                        }]
+                    },
+                    options: {
+                        cutout: '75%', responsive: true,
+                        plugins: { legend: { display: false }, tooltip: { enabled: false } },
+                    }
+                });
+            }
+        } catch (e) {
+            document.getElementById('trainResults').innerHTML = `<div class="alert alert-danger"><i class="bi bi-exclamation-triangle-fill"></i> Network error: ${e.message}</div>`;
+        }
+
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-rocket-takeoff-fill"></i> Train Model';
+    }
+
+    // ── Predict ──
+    async function doPrediction() {
+        const btn = document.getElementById('predictBtn');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner"></span> Predicting...';
+
+        const payload = {
+            gender: document.getElementById('inp-gender').value,
+            ethnicity: document.getElementById('inp-ethnicity').value,
+            parent_edu: document.getElementById('inp-education').value,
+            lunch: document.getElementById('inp-lunch').value,
+            test_prep: document.getElementById('inp-testprep').value,
+            math: parseInt(document.getElementById('inp-math').value),
+            reading: parseInt(document.getElementById('inp-reading').value),
+            writing: parseInt(document.getElementById('inp-writing').value),
+        };
+
+        try {
+            const res = await fetch('/api/predict', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
+            });
+            const data = await res.json();
+
+            if (data.error) {
+                document.getElementById('predictResult').innerHTML = `<div class="alert alert-danger"><i class="bi bi-exclamation-triangle-fill"></i> ${data.error}</div>`;
+            } else {
+                const isPass = data.result === 'Pass';
+                const color = isPass ? 'var(--success)' : 'var(--danger)';
+                const icon = isPass ? 'check-circle-fill' : 'x-circle-fill';
+                const cls = isPass ? 'pass' : 'fail';
+
+                document.getElementById('predictResult').innerHTML = `
+                    <div class="result-display ${cls}" style="margin-bottom:1.25rem;">
+                        <div class="result-icon"><i class="bi bi-${icon}" style="color:${color};"></i></div>
+                        <div class="result-text" style="color:${color};">${data.result}</div>
+                        <div style="color:var(--text-muted);font-size:0.8rem;margin-top:0.25rem;">${data.timestamp}</div>
+                    </div>
+                    <div class="pred-feature-grid" style="margin-bottom:1rem;">
+                        <div class="pred-feature-item"><div class="pf-label">Math</div><div class="pf-value">${data.scores.math}</div></div>
+                        <div class="pred-feature-item"><div class="pf-label">Reading</div><div class="pf-value">${data.scores.reading}</div></div>
+                        <div class="pred-feature-item"><div class="pf-label">Writing</div><div class="pf-value">${data.scores.writing}</div></div>
+                        <div class="pred-feature-item"><div class="pf-label">Gender</div><div class="pf-value" style="text-transform:capitalize">${data.features.gender}</div></div>
+                        <div class="pred-feature-item"><div class="pf-label">Lunch</div><div class="pf-value" style="text-transform:capitalize">${data.features.lunch}</div></div>
+                        <div class="pred-feature-item"><div class="pf-label">Test Prep</div><div class="pf-value" style="text-transform:capitalize">${data.features['test preparation course']}</div></div>
+                    </div>
+                    <div class="chart-container"><canvas id="chartPredScores"></canvas></div>
+                `;
+
+                new Chart(document.getElementById('chartPredScores'), {
+                    type: 'bar',
+                    data: {
+                        labels: ['Math', 'Reading', 'Writing'],
+                        datasets: [{
+                            data: [data.scores.math, data.scores.reading, data.scores.writing],
+                            backgroundColor: [COLORS.primary, COLORS.secondary, COLORS.accent],
+                            borderRadius: 8, borderSkipped: false,
+                        }]
+                    },
+                    options: {
+                        indexAxis: 'y', responsive: true,
+                        plugins: {
+                            legend: { display: false },
+                            annotation: {}
+                        },
+                        scales: {
+                            x: {
+                                max: 100, grid: { color: 'rgba(51,65,85,0.5)' },
+                                ticks: { color: '#94a3b8' }
+                            },
+                            y: { grid: { display: false }, ticks: { color: '#94a3b8', font: { weight: 600 } } }
+                        }
+                    }
+                });
+            }
+        } catch (e) {
+            document.getElementById('predictResult').innerHTML = `<div class="alert alert-danger"><i class="bi bi-exclamation-triangle-fill"></i> ${e.message}</div>`;
+        }
+
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-magic"></i> Predict Now';
+    }
+
+    // ── Clear History ──
+    async function clearHistory() {
+        if (!confirm('Clear all prediction history? This cannot be undone.')) return;
+        await fetch('/api/clear-history', { method: 'POST' });
+        location.reload();
+    }
+
+    // ════════════════════════════════════════════════════════
+    //  DASHBOARD CHARTS
+    // ════════════════════════════════════════════════════════
+    {% if stats %}
+    // Pass/Fail Doughnut
+    new Chart(document.getElementById('chartPassFail'), {
+        type: 'doughnut',
+        data: {
+            labels: ['Pass', 'Fail'],
+            datasets: [{ data: [{{ stats.pass_count }}, {{ stats.fail_count }}], backgroundColor: [COLORS.success, COLORS.danger], hoverOffset: 8 }]
+        },
+        options: { cutout: '62%', plugins: { legend: { position: 'bottom' } } }
+    });
+
+    // Average Scores Bar
+    new Chart(document.getElementById('chartAvgScores'), {
+        type: 'bar',
+        data: {
+            labels: ['Math', 'Reading', 'Writing'],
+            datasets: [{
+                data: [{{ stats.avg_math }}, {{ stats.avg_reading }}, {{ stats.avg_writing }}],
+                backgroundColor: [COLORS.primary, COLORS.secondary, COLORS.accent],
+                borderRadius: 8, borderSkipped: false, barThickness: 36,
+            }]
+        },
+        options: {
+            plugins: { legend: { display: false } },
+            scales: {
+                y: { beginAtZero: true, max: 100, grid: { color: 'rgba(51,65,85,0.5)' } },
+                x: { grid: { display: false } }
+            }
+        }
+    });
+
+    // Gender Doughnut
+    const genderData = {{ gender_data|safe }};
+    new Chart(document.getElementById('chartGender'), {
+        type: 'doughnut',
+        data: {
+            labels: Object.keys(genderData).map(k => k.charAt(0).toUpperCase() + k.slice(1)),
+            datasets: [{ data: Object.values(genderData), backgroundColor: ['#3b82f6', '#ec4899'], hoverOffset: 8 }]
+        },
+        options: { cutout: '62%', plugins: { legend: { position: 'bottom' } } }
+    });
+    {% endif %}
+
+    // ════════════════════════════════════════════════════════
+    //  STATISTICS CHARTS
+    // ════════════════════════════════════════════════════════
+    {% if stats %}
+    const scoreDist = {{ score_distributions|safe }};
+
+    function makeHistogram(values, bins = 20) {
+        const min = 0, max = 100, step = (max - min) / bins;
+        const labels = [], counts = [];
+        for (let i = 0; i < bins; i++) {
+            const lo = Math.round(min + i * step), hi = Math.round(min + (i + 1) * step);
+            labels.push(`${lo}-${hi}`);
+            counts.push(values.filter(v => v >= lo && v < hi).length);
+        }
+        return { labels, counts };
+    }
+
+    function drawHist(canvasId, values, color) {
+        const h = makeHistogram(values);
+        new Chart(document.getElementById(canvasId), {
+            type: 'bar',
+            data: {
+                labels: h.labels,
+                datasets: [{ data: h.counts, backgroundColor: color + 'cc', borderRadius: 4, borderSkipped: false }]
+            },
+            options: {
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: { beginAtZero: true, grid: { color: 'rgba(51,65,85,0.5)' } },
+                    x: { grid: { display: false }, ticks: { maxRotation: 45, font: { size: 8 } } }
+                }
+            }
+        });
+    }
+
+    if (document.getElementById('chartMathDist')) {
+        drawHist('chartMathDist', scoreDist.math, COLORS.primary);
+        drawHist('chartReadDist', scoreDist.reading, COLORS.secondary);
+        drawHist('chartWriteDist', scoreDist.writing, COLORS.accent);
+    }
+
+    // Ethnicity Pie
+    const ethData = {{ ethnicity_data|safe }};
+    if (document.getElementById('chartEthnicity')) {
+        new Chart(document.getElementById('chartEthnicity'), {
+            type: 'doughnut',
+            data: {
+                labels: Object.keys(ethData),
+                datasets: [{ data: Object.values(ethData), backgroundColor: PALETTE, hoverOffset: 8 }]
+            },
+            options: { cutout: '55%', plugins: { legend: { position: 'bottom', labels: { font: { size: 10 } } } } }
+        });
+    }
+
+    // Education Bar
+    const eduData = {{ education_data|safe }};
+    if (document.getElementById('chartEducation')) {
+        new Chart(document.getElementById('chartEducation'), {
+            type: 'bar',
+            data: {
+                labels: Object.keys(eduData),
+                datasets: [{ data: Object.values(eduData), backgroundColor: PALETTE, borderRadius: 6, borderSkipped: false }]
+            },
+            options: {
+                indexAxis: 'y', responsive: true,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { beginAtZero: true, grid: { color: 'rgba(51,65,85,0.5)' } },
+                    y: { grid: { display: false }, ticks: { font: { size: 9 } } }
+                }
+            }
+        });
+    }
+
+    // Lunch Doughnut
+    const lunchData = {{ lunch_data|safe }};
+    if (document.getElementById('chartLunch')) {
+        new Chart(document.getElementById('chartLunch'), {
+            type: 'doughnut',
+            data: {
+                labels: Object.keys(lunchData).map(k => k.charAt(0).toUpperCase() + k.slice(1)),
+                datasets: [{ data: Object.values(lunchData), backgroundColor: [COLORS.success, COLORS.danger], hoverOffset: 8 }]
+            },
+            options: { cutout: '62%', plugins: { legend: { position: 'bottom' } } }
+        });
+    }
+
+    // Test Prep Doughnut
+    const prepData = {{ prep_data|safe }};
+    if (document.getElementById('chartPrep')) {
+        new Chart(document.getElementById('chartPrep'), {
+            type: 'doughnut',
+            data: {
+                labels: Object.keys(prepData).map(k => k.charAt(0).toUpperCase() + k.slice(1)),
+                datasets: [{ data: Object.values(prepData), backgroundColor: [COLORS.primary, COLORS.warning], hoverOffset: 8 }]
+            },
+            options: { cutout: '62%', plugins: { legend: { position: 'bottom' } } }
+        });
+    }
+    {% endif %}
+
+    // ════════════════════════════════════════════════════════
+    //  HISTORY CHARTS
+    // ════════════════════════════════════════════════════════
+    {% if history %}
+    (function() {
+        const history = {{ history|tojson|safe }};
+        const passCount = history.filter(h => h.result === 'Pass').length;
+        const failCount = history.length - passCount;
+
+        // Pass/Fail Pie
+        if (document.getElementById('chartHistPF')) {
+            new Chart(document.getElementById('chartHistPF'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Pass', 'Fail'],
+                    datasets: [{ data: [passCount, failCount], backgroundColor: [COLORS.success, COLORS.danger], hoverOffset: 8 }]
+                },
+                options: { cutout: '62%', plugins: { legend: { position: 'bottom' } } }
+            });
+        }
+
+        // Score Trend Line
+        if (document.getElementById('chartHistTrend')) {
+            const indices = history.map((_, i) => `#${i + 1}`);
+            new Chart(document.getElementById('chartHistTrend'), {
+                type: 'line',
+                data: {
+                    labels: indices,
+                    datasets: [
+                        { label: 'Math', data: history.map(h => h.scores.math), borderColor: COLORS.primary, backgroundColor: COLORS.primary + '20', fill: false, tension: 0.3, pointRadius: 4, pointBackgroundColor: COLORS.primary },
+                        { label: 'Reading', data: history.map(h => h.scores.reading), borderColor: COLORS.secondary, backgroundColor: COLORS.secondary + '20', fill: false, tension: 0.3, pointRadius: 4, pointBackgroundColor: COLORS.secondary },
+                        { label: 'Writing', data: history.map(h => h.scores.writing), borderColor: COLORS.accent, backgroundColor: COLORS.accent + '20', fill: false, tension: 0.3, pointRadius: 4, pointBackgroundColor: COLORS.accent },
+                    ]
+                },
+                options: {
+                    plugins: { legend: { position: 'bottom', labels: { font: { size: 10 } } } },
+                    scales: {
+                        y: { beginAtZero: true, max: 100, grid: { color: 'rgba(51,65,85,0.5)' } },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+        // Avg Scores Bar
+        if (document.getElementById('chartHistAvg')) {
+            const avgM = history.reduce((s, h) => s + h.scores.math, 0) / history.length;
+            const avgR = history.reduce((s, h) => s + h.scores.reading, 0) / history.length;
+            const avgW = history.reduce((s, h) => s + h.scores.writing, 0) / history.length;
+            new Chart(document.getElementById('chartHistAvg'), {
+                type: 'bar',
+                data: {
+                    labels: ['Math', 'Reading', 'Writing'],
+                    datasets: [{ data: [avgM.toFixed(1), avgR.toFixed(1), avgW.toFixed(1)], backgroundColor: [COLORS.primary, COLORS.secondary, COLORS.accent], borderRadius: 8, borderSkipped: false, barThickness: 36 }]
+                },
+                options: {
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, max: 100, grid: { color: 'rgba(51,65,85,0.5)' } },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+    })();
+    {% endif %}
+</script>
+
+</body>
+</html>

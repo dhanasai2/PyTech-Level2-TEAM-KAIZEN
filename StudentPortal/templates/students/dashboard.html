@@ -1,0 +1,328 @@
+{% extends "students/base.html" %}
+{% block title %}Dashboard - Student Portal{% endblock %}
+{% block nav_dashboard %}active{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active">Dashboard</li>{% endblock %}
+
+{% block extra_css %}
+<style>
+    .chart-card {
+        background: white;
+        border: 1px solid var(--gray-200);
+        border-radius: var(--radius-lg);
+        padding: 1.5rem;
+        box-shadow: var(--shadow-sm);
+        transition: all 0.2s ease;
+    }
+    .chart-card:hover { box-shadow: var(--shadow-md); }
+    .chart-card h6 {
+        font-weight: 700; font-size: 0.85rem;
+        color: var(--gray-700); margin-bottom: 1rem;
+    }
+    .quick-action {
+        display: flex; align-items: center; gap: 0.75rem;
+        padding: 0.85rem 1rem; border-radius: var(--radius);
+        border: 1px solid var(--gray-200); background: white;
+        text-decoration: none; color: var(--gray-700);
+        transition: all 0.2s ease; font-size: 0.875rem; font-weight: 500;
+    }
+    .quick-action:hover {
+        border-color: var(--primary-light); background: var(--primary-bg);
+        color: var(--primary); transform: translateX(4px);
+    }
+    .quick-action .qa-icon {
+        width: 40px; height: 40px; border-radius: 10px;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 1.1rem; flex-shrink: 0;
+    }
+    .recent-table td { font-size: 0.85rem; }
+    .recent-table .avatar-sm {
+        width: 32px; height: 32px; border-radius: 8px;
+        display: inline-flex; align-items: center; justify-content: center;
+        font-size: 0.7rem; font-weight: 700; color: white; flex-shrink: 0;
+    }
+    .stat-card-total { background: linear-gradient(135deg, #eef2ff 0%, #e0e7ff 100%); }
+    .stat-card-total .stat-icon { background: var(--primary); color: white; }
+    .stat-card-male { background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%); }
+    .stat-card-male .stat-icon { background: #2563eb; color: white; }
+    .stat-card-female { background: linear-gradient(135deg, #fce7f3 0%, #fbcfe8 100%); }
+    .stat-card-female .stat-icon { background: #db2777; color: white; }
+    .stat-card-dept { background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%); }
+    .stat-card-dept .stat-icon { background: #059669; color: white; }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Page Header -->
+<div class="page-header">
+    <div>
+        <h1><i class="bi bi-grid-1x2-fill" style="color:var(--primary);"></i> Dashboard</h1>
+        <p>Overview of student records and statistics</p>
+    </div>
+    <a href="{% url 'student_create' %}" class="btn btn-gradient">
+        <i class="bi bi-plus-lg me-1"></i> Add Student
+    </a>
+</div>
+
+<!-- Stat Cards -->
+<div class="row g-3 mb-4 stagger">
+    <div class="col-xl-3 col-sm-6">
+        <div class="stat-card stat-card-total">
+            <div class="d-flex align-items-center gap-3">
+                <div class="stat-icon"><i class="bi bi-people-fill"></i></div>
+                <div>
+                    <div class="stat-value">{{ total }}</div>
+                    <div class="stat-label">Total Students</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-sm-6">
+        <div class="stat-card stat-card-male">
+            <div class="d-flex align-items-center gap-3">
+                <div class="stat-icon"><i class="bi bi-gender-male"></i></div>
+                <div>
+                    <div class="stat-value">{{ male_count }}</div>
+                    <div class="stat-label">Male Students</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-sm-6">
+        <div class="stat-card stat-card-female">
+            <div class="d-flex align-items-center gap-3">
+                <div class="stat-icon"><i class="bi bi-gender-female"></i></div>
+                <div>
+                    <div class="stat-value">{{ female_count }}</div>
+                    <div class="stat-label">Female Students</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-sm-6">
+        <div class="stat-card stat-card-dept">
+            <div class="d-flex align-items-center gap-3">
+                <div class="stat-icon"><i class="bi bi-building"></i></div>
+                <div>
+                    <div class="stat-value">{{ departments|length }}</div>
+                    <div class="stat-label">Departments</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row g-3 mb-4">
+    <div class="col-lg-5">
+        <div class="chart-card" style="height:100%;">
+            <h6><i class="bi bi-pie-chart-fill me-2" style="color:var(--primary);"></i> Gender Distribution</h6>
+            <div style="max-width:260px;margin:0 auto;">
+                <canvas id="genderChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <div class="chart-card" style="height:100%;">
+            <h6><i class="bi bi-bar-chart-fill me-2" style="color:var(--accent);"></i> Students by Department</h6>
+            <canvas id="deptChart" style="max-height:260px;"></canvas>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-8">
+        <div class="chart-card" style="height:100%;">
+            <h6><i class="bi bi-mortarboard-fill me-2" style="color:var(--secondary);"></i> Year-wise Distribution</h6>
+            <canvas id="yearChart" style="max-height:220px;"></canvas>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="chart-card" style="height:100%;">
+            <h6><i class="bi bi-lightning-fill me-2" style="color:var(--warning);"></i> Quick Actions</h6>
+            <div class="d-flex flex-column gap-2">
+                <a href="{% url 'student_create' %}" class="quick-action">
+                    <div class="qa-icon" style="background:var(--primary-bg);color:var(--primary);"><i class="bi bi-person-plus-fill"></i></div>
+                    Add New Student
+                </a>
+                <a href="{% url 'student_list' %}" class="quick-action">
+                    <div class="qa-icon" style="background:#dbeafe;color:#2563eb;"><i class="bi bi-list-ul"></i></div>
+                    View All Students
+                </a>
+                <a href="{% url 'export_csv' %}" class="quick-action">
+                    <div class="qa-icon" style="background:#d1fae5;color:#059669;"><i class="bi bi-file-earmark-spreadsheet"></i></div>
+                    Export as CSV
+                </a>
+                <a href="{% url 'admin:index' %}" class="quick-action" target="_blank">
+                    <div class="qa-icon" style="background:#fef3c7;color:#d97706;"><i class="bi bi-gear-fill"></i></div>
+                    Admin Panel
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Students -->
+<div class="chart-card">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="mb-0"><i class="bi bi-clock-history me-2" style="color:var(--accent);"></i> Recently Added Students</h6>
+        <a href="{% url 'student_list' %}?sort=created_at&dir=desc" style="font-size:0.8rem;color:var(--primary);text-decoration:none;font-weight:500;">
+            View all <i class="bi bi-arrow-right"></i>
+        </a>
+    </div>
+
+    {% if recent_students %}
+    <div class="table-responsive">
+        <table class="table recent-table">
+            <thead>
+                <tr>
+                    <th>Student</th>
+                    <th>Roll Number</th>
+                    <th>Department</th>
+                    <th>Year</th>
+                    <th>Added</th>
+                    <th class="text-center">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for student in recent_students %}
+                <tr>
+                    <td>
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="avatar-sm {% if student.gender == 'M' %}avatar-m{% else %}avatar-f{% endif %}">
+                                {{ student.first_name.0 }}{{ student.last_name.0 }}
+                            </div>
+                            <div>
+                                <div style="font-weight:600;">{{ student.first_name }} {{ student.last_name }}</div>
+                                <div style="font-size:0.7rem;color:var(--gray-400);">{{ student.email }}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td><code style="background:var(--gray-100);padding:0.15rem 0.4rem;border-radius:4px;font-size:0.78rem;">{{ student.roll_number }}</code></td>
+                    <td><span class="badge badge-dept">{{ student.department }}</span></td>
+                    <td><span class="badge badge-year">Year {{ student.year_of_study }}</span></td>
+                    <td style="color:var(--gray-500);font-size:0.8rem;">{{ student.created_at|timesince }} ago</td>
+                    <td class="text-center">
+                        <a href="{% url 'student_detail' student.pk %}" class="action-btn view" data-tooltip="View"><i class="bi bi-eye"></i></a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state" style="padding:2rem;">
+        <div class="empty-icon" style="width:60px;height:60px;font-size:1.5rem;">
+            <i class="bi bi-inbox"></i>
+        </div>
+        <p style="color:var(--gray-500);font-size:0.85rem;">No students added yet.</p>
+        <a href="{% url 'student_create' %}" class="btn btn-gradient btn-sm">
+            <i class="bi bi-plus-lg me-1"></i> Add First Student
+        </a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+    const fontFamily = "'Inter', sans-serif";
+    Chart.defaults.font.family = fontFamily;
+    Chart.defaults.font.size = 12;
+
+    // Gender Doughnut Chart
+    new Chart(document.getElementById('genderChart'), {
+        type: 'doughnut',
+        data: {
+            labels: ['Male', 'Female'],
+            datasets: [{
+                data: [{{ male_count }}, {{ female_count }}],
+                backgroundColor: ['#6366f1', '#ec4899'],
+                borderWidth: 0,
+                hoverOffset: 8,
+            }]
+        },
+        options: {
+            responsive: true,
+            cutout: '65%',
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: { padding: 16, usePointStyle: true, pointStyleWidth: 10 }
+                }
+            }
+        }
+    });
+
+    // Department Bar Chart
+    const deptLabels = {{ dept_labels|safe }};
+    const deptCounts = {{ dept_counts|safe }};
+    new Chart(document.getElementById('deptChart'), {
+        type: 'bar',
+        data: {
+            labels: deptLabels,
+            datasets: [{
+                label: 'Students',
+                data: deptCounts,
+                backgroundColor: 'rgba(99, 102, 241, 0.8)',
+                borderRadius: 8,
+                borderSkipped: false,
+                barThickness: 32,
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: { stepSize: 1, color: '#94a3b8' },
+                    grid: { color: '#f1f5f9' }
+                },
+                x: {
+                    ticks: { color: '#64748b' },
+                    grid: { display: false }
+                }
+            }
+        }
+    });
+
+    // Year Line Chart
+    const yearLabels = {{ year_labels|safe }};
+    const yearCounts = {{ year_counts|safe }};
+    new Chart(document.getElementById('yearChart'), {
+        type: 'line',
+        data: {
+            labels: yearLabels,
+            datasets: [{
+                label: 'Students',
+                data: yearCounts,
+                borderColor: '#8b5cf6',
+                backgroundColor: 'rgba(139, 92, 246, 0.1)',
+                fill: true,
+                tension: 0.4,
+                pointRadius: 6,
+                pointBackgroundColor: '#8b5cf6',
+                pointBorderColor: '#fff',
+                pointBorderWidth: 2,
+                pointHoverRadius: 8,
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: { stepSize: 1, color: '#94a3b8' },
+                    grid: { color: '#f1f5f9' }
+                },
+                x: {
+                    ticks: { color: '#64748b' },
+                    grid: { display: false }
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,64 @@
+================================================================
+  Django Student Portal – Project Files
+  PyTech Arena 2026 | Level 2 | Problem 9
+================================================================
+
+ROOT FILES
+───────────────────────────────────────────────
+  manage.py                   → Django management CLI
+  db.sqlite3                  → SQLite database (auto-generated)
+  requirements.txt            → Python dependencies (Django)
+  README.md                   → Project documentation
+  files.txt                   → This file – project file listing
+
+DJANGO PROJECT CONFIG (studentportal/)
+───────────────────────────────────────────────
+  studentportal/__init__.py   → Package initializer
+  studentportal/settings.py   → App configuration, auth settings, templates
+  studentportal/urls.py       → Root URL routing (includes students.urls)
+  studentportal/wsgi.py       → WSGI entry point for deployment
+  studentportal/asgi.py       → ASGI entry point for async deployment
+
+STUDENTS APP (students/)
+───────────────────────────────────────────────
+  students/__init__.py        → Package initializer
+  students/models.py          → Student model (Django ORM) – 12 fields
+  students/views.py           → 7 views: register, login, logout, CRUD (list, detail, create, update, delete) + dashboard
+  students/forms.py           → StudentForm + RegistrationForm (ModelForm)
+  students/urls.py            → 8 URL patterns
+  students/admin.py           → Admin panel configuration (list_display, search, filters)
+  students/apps.py            → App configuration
+  students/tests.py           → Test file (placeholder)
+
+MIGRATIONS (students/migrations/)
+───────────────────────────────────────────────
+  students/migrations/__init__.py     → Package initializer
+  students/migrations/0001_initial.py → Initial database schema migration
+
+HTML TEMPLATES (templates/students/)
+───────────────────────────────────────────────
+  templates/students/base.html                    → Base layout – navbar, sidebar, dark theme
+  templates/students/login.html                   → User login page – glassmorphism design
+  templates/students/register.html                → User registration page – animated form
+  templates/students/dashboard.html               → Dashboard overview – stats cards, charts
+  templates/students/student_list.html            → Student table – search, sort, badges
+  templates/students/student_detail.html          → View student details – card layout
+  templates/students/student_form.html            → Add/Edit student form – validated inputs
+  templates/students/student_confirm_delete.html  → Delete confirmation – warning card
+
+================================================================
+  Total Project Files: 24 files + 5 directories
+================================================================
+
+DEPENDENCIES (from requirements.txt)
+───────────────────────────────────────────────
+  Django        >= 4.2        → Web framework, ORM, authentication, admin
+
+EXTERNAL LIBRARIES (CDN – used in templates)
+───────────────────────────────────────────────
+  Bootstrap     5.3           → Responsive UI framework
+  Bootstrap Icons 1.11        → Icon library
+  Chart.js      4.4.0         → Interactive dashboard charts
+  Animate.css   4.1.1         → CSS animations
+  Google Fonts (Inter)        → Typography
+================================================================
